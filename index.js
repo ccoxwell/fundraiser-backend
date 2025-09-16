@@ -6,9 +6,22 @@ const db = require('./database');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const API_KEY = process.env.API_SECRET;
+
+
+// function checkApiKey(req, res, next) {
+//   const apiKey = req.query.api_key || req.headers['x-api-key'];
+
+//   if (apiKey === API_KEY) {
+//     next();
+//   } else {
+//     res.status(403).send('Forbidden: Invalid API Key');
+//   }
+// }
 
 // Middleware
 app.use(cors());
+// app.use(checkApiKey)
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
