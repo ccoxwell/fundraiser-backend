@@ -179,7 +179,8 @@ app.post('/api/orderproducts', [
 app.get('/api/dashboard', async (req, res) => {
   try {
     const stats = await db.getDashboardStats();
-    res.json(stats);
+    const orders = await db.getAllOrders();
+    res.json(orders);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

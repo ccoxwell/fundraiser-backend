@@ -10,7 +10,7 @@ class Database {
   init() {
     // Enable foreign keys
     this.db.run('PRAGMA foreign_keys = ON');
-    
+
     // Create customers table
     this.db.run(`
       CREATE TABLE IF NOT EXISTS customers (
@@ -89,14 +89,14 @@ class Database {
   createCustomer(customerData) {
     return new Promise((resolve, reject) => {
       const { firstName, lastName, phone, email, address } = customerData;
-      
+
       // First check if customer exists by email
       this.db.get('SELECT * FROM customers WHERE email = ?', [email], (err, row) => {
         if (err) {
           reject(err);
           return;
         }
-        
+
         if (row) {
           resolve(row);
           return;
@@ -107,7 +107,7 @@ class Database {
           `INSERT INTO customers (firstName, lastName, phone, email, address)
            VALUES (?, ?, ?, ?, ?)`,
           [firstName, lastName, phone, email, address],
-          function(err) {
+          function (err) {
             if (err) {
               reject(err);
             } else {
@@ -145,7 +145,7 @@ class Database {
         `INSERT INTO products (productNumber, productDescription, price)
          VALUES (?, ?, ?)`,
         [productNumber, productDescription, price],
-        function(err) {
+        function (err) {
           if (err) reject(err);
           else resolve({ id: this.lastID, ...productData });
         }
@@ -160,7 +160,7 @@ class Database {
         `UPDATE products SET productNumber = ?, productDescription = ?, price = ?
          WHERE id = ?`,
         [productNumber, productDescription, price, id],
-        function(err) {
+        function (err) {
           if (err) reject(err);
           else resolve({ id, ...productData });
         }
@@ -170,7 +170,7 @@ class Database {
 
   deleteProduct(id) {
     return new Promise((resolve, reject) => {
-      this.db.run('DELETE FROM products WHERE id = ?', [id], function(err) {
+      this.db.run('DELETE FROM products WHERE id = ?', [id], function (err) {
         if (err) reject(err);
         else resolve({ deleted: this.changes > 0 });
       });
@@ -179,26 +179,26 @@ class Database {
 
   createOrder(customerId) {
     return new Promise((resolve, reject) => {
-        // Create new order
-        this.db.run(
-          `INSERT INTO orders (customerId)
+      // Create new order
+      this.db.run(
+        `INSERT INTO orders (customerId)
            VALUES (?)`,
-          [customerId],
-          function(err) {
-            if (err) {
-              reject(err);
-            } else {
-              resolve({ id: this.lastID, customerId });
-            }
+        [customerId],
+        function (err) {
+          if (err) {
+            reject(err);
+          } else {
+            resolve({ id: this.lastID, customerId });
           }
-        );
-      });
-    }
+        }
+      );
+    });
+  }
 
   // createOrder(orderData) {
   //   return new Promise((resolve, reject) => {
   //     const customerId = orderData;
-      
+
   //     const stmt = this.db.prepare(`INSERT INTO orders (customerId)
   //       VALUES (?)`)
   //   })
@@ -208,7 +208,7 @@ class Database {
   createOrderProduct(orderData) {
     return new Promise((resolve, reject) => {
       const { customerId, items, orderId } = orderData;
-      
+
       const stmt = this.db.prepare(`
         INSERT INTO orderproducts (customerId, productId, quantity, total, orderId)
         VALUES (?, ?, ?, ?, ?)
@@ -219,12 +219,12 @@ class Database {
 
       items.forEach(item => {
         const total = item.quantity * item.price;
-        stmt.run(customerId, item.productId, item.quantity, total, orderId, function(err) {
+        stmt.run(customerId, item.productId, item.quantity, total, orderId, function (err) {
           if (err) {
             reject(err);
             return;
           }
-          
+
           orderProducts.push({
             id: this.lastID,
             customerId,
@@ -233,7 +233,7 @@ class Database {
             total,
             orderId
           });
-          
+
           completed++;
           if (completed === items.length) {
             stmt.finalize();
@@ -265,6 +265,31 @@ class Database {
     });
   }
 
+  getAllOrders() {
+    return new Promise((resolve, reject) => {
+      this.db.all(`SELECT 
+    o.id AS order_id,
+    o.timestamp AS order_date,
+    
+    c.firstName || ' ' || c.lastName AS customer_name,
+    c.phone,
+    c.email,
+    
+    p.productDescription,
+    op.quantity,
+    op.total AS line_total
+    
+FROM orders o
+JOIN customers c ON o.customerId = c.id
+JOIN orderproducts op ON o.id = op.orderId
+JOIN products p ON op.productId = p.id
+ORDER BY o.id, op.id;`, (err, rows) => {
+        if (err) reject(err);
+        else resolve(rows);
+      })
+    })
+  }
+
   // Dashboard statistics
   getDashboardStats() {
     return new Promise((resolve, reject) => {
@@ -285,8 +310,7 @@ class Database {
 
       const queries = [
         `SELECT COUNT(*) as totalCustomers FROM customers`,
-        `SELECT COUNT(*) as totalOrders FROM orders`,
-        `SELECT `
+        `SELECT COUNT(*) as totalOrders FROM orders`
       ]
 
       const results = {};
